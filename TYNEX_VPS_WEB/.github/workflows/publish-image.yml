@@ -1,0 +1,32 @@
+# এটা bot/ ফোল্ডার থেকে একটা Docker ইমেজ বানিয়ে ghcr.io-তে পাবলিশ করে।
+# সোর্স কোড (এই রিপো) প্রাইভেটই থাকে, শুধু বিল্ড করা ইমেজটা পাবলিক থাকবে।
+name: Publish bot image
+on:
+  push:
+    branches: [main]
+    paths: ["bot/**", ".github/workflows/publish-image.yml"]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: ./bot
+          push: true
+          tags: ghcr.io/${{ github.repository_owner }}/tynex-vps:latest
+      # প্রথম রানের পর একবার করতে হবে:
+      # GitHub → আপনার প্রোফাইল → Packages → tynex-vps → Package settings
+      # → Change visibility → Public (নাহলে ইমেজ টানা যাবে না)
